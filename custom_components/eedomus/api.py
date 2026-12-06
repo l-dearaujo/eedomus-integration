@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 
 import aiohttp
@@ -61,11 +62,27 @@ class EedomusApi:
                 url, params=query, timeout=aiohttp.ClientTimeout(total=15)
             ) as response:
                 response.raise_for_status()
-                payload = await response.json(content_type=None)
+                raw_payload = await response.read()
+                charset = response.charset
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             # Never include the request URL: eedomus credentials are query parameters.
             raise EedomusConnectionError("Unable to reach the eedomus box") from err
-        except (ValueError, aiohttp.ContentTypeError) as err:
+
+        try:
+            if charset:
+                try:
+                    response_text = raw_payload.decode(charset)
+                except (LookupError, UnicodeDecodeError):
+                    response_text = raw_payload.decode("cp1252")
+            else:
+                try:
+                    response_text = raw_payload.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    # The local eedomus API may send JSON as text/html with legacy
+                    # Western-European bytes and no charset in the response header.
+                    response_text = raw_payload.decode("cp1252")
+            payload = json.loads(response_text)
+        except (UnicodeDecodeError, json.JSONDecodeError) as err:
             raise EedomusApiError("The eedomus API returned invalid JSON") from err
 
         if not isinstance(payload, dict) or str(payload.get("success")) != "1":
