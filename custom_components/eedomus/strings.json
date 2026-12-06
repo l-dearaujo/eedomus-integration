@@ -15,7 +15,7 @@
       "invalid_host": "Adresse invalide. Saisissez une URL HTTP ou HTTPS sans chemin (ou avec /api).",
       "invalid_auth": "Identifiants API refusés par eedomus.",
       "cannot_connect": "Impossible de joindre la box eedomus.",
-      "invalid_api_response": "La box a renvoyé une réponse API inattendue."
+      "invalid_api_response": "La box a renvoyé une réponse API inattendue. Consultez les journaux Home Assistant pour le diagnostic."
     },
     "abort": {
       "already_configured": "Cette box eedomus est déjà configurée."

@@ -86,9 +86,16 @@ class EedomusApi:
     async def async_get_peripherals(self) -> list[dict[str, Any]]:
         """Return all peripheral metadata."""
         body = await self.request("get", "periph.list")
-        if not isinstance(body, list):
-            raise EedomusApiError("Unexpected response from periph.list")
-        return [item for item in body if isinstance(item, dict) and item.get("periph_id")]
+        peripherals = _normalize_peripherals(body)
+        if peripherals is None:
+            if isinstance(body, dict):
+                shape = f"object with keys {', '.join(map(str, body.keys()))}"
+            else:
+                shape = type(body).__name__
+            raise EedomusApiError(
+                f"Unexpected periph.list response body ({shape})"
+            )
+        return peripherals
 
     async def async_get_characteristics(self) -> dict[str, dict[str, Any]]:
         """Return current values and characteristics for all peripherals."""
@@ -111,6 +118,38 @@ class EedomusApi:
         await self.request(
             "set", "periph.value", periph_id=peripheral_id, value=value
         )
+
+
+def _normalize_peripherals(body: Any) -> list[dict[str, Any]] | None:
+    """Normalize the list and object forms returned by eedomus firmware versions."""
+    if isinstance(body, list):
+        records = body
+    elif isinstance(body, dict):
+        records = None
+        for key in ("peripherals", "periph_list", "devices", "periph"):
+            if isinstance(body.get(key), list):
+                records = body[key]
+                break
+        if records is None and body.get("periph_id") is not None:
+            records = [body]
+        if records is None:
+            records = [
+                value
+                for value in body.values()
+                if isinstance(value, dict) and value.get("periph_id") is not None
+            ]
+            if not records and not body:
+                records = []
+        if records is None:
+            return None
+    else:
+        return None
+
+    return [
+        item
+        for item in records
+        if isinstance(item, dict) and item.get("periph_id") is not None
+    ]
 
 
 def _normalize_id_mapping(body: Any) -> dict[str, dict[str, Any]]:

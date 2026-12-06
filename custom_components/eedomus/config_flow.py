@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -14,6 +15,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import EedomusApi, EedomusApiError, EedomusAuthError, EedomusConnectionError
 from .const import CONF_API_SECRET, CONF_API_USER, DEFAULT_HOST, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _normalize_host(host: str) -> str:
@@ -61,7 +64,9 @@ class EedomusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_auth"
             except EedomusConnectionError:
                 errors["base"] = "cannot_connect"
-            except EedomusApiError:
+            except EedomusApiError as err:
+                # API exceptions never include the request URL or credentials.
+                _LOGGER.warning("eedomus API validation failed: %s", err)
                 errors["base"] = "invalid_api_response"
             else:
                 await self.async_set_unique_id(host.lower())

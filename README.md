@@ -21,7 +21,9 @@ Les périphériques numériques sont exposés en lecture seule. La plage/command
 
 ## Installation avec HACS
 
-Ce dépôt peut être ajouté comme dépôt personnalisé de type **Intégration** dans HACS. Après installation, redémarrez Home Assistant et ajoutez l’intégration via l’interface graphique.
+HACS ne prend en charge que les dépôts **publics hébergés sur GitHub**. Un dépôt Forgejo ne peut pas être ajouté directement à HACS ; le fichier `hacs.json` ne change pas cette limitation. Pour une installation HACS, il faut publier ou maintenir un miroir public sur GitHub, puis l’ajouter comme dépôt personnalisé de type **Intégration**. Après installation, redémarrez Home Assistant et ajoutez l’intégration via l’interface graphique.
+
+Si le code reste hébergé uniquement sur Forgejo, utilisez l’installation manuelle ci-dessus.
 
 ## Identifiants et réseau
 
