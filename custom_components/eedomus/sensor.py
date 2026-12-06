@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .classifier import binary_sensor_device_class, normalize_label
 from .const import DOMAIN
 from .coordinator import EedomusCoordinator
 
@@ -28,7 +29,10 @@ async def async_setup_entry(
     def add_new_entities() -> None:
         entities: list[SensorEntity] = []
         for peripheral_id, peripheral in coordinator.data["peripherals"].items():
-            if peripheral_id not in added_peripherals:
+            if (
+                peripheral_id not in added_peripherals
+                and binary_sensor_device_class(peripheral) is None
+            ):
                 entities.append(EedomusPeripheralSensor(coordinator, peripheral_id))
                 added_peripherals.add(peripheral_id)
             if (
@@ -74,6 +78,37 @@ class EedomusPeripheralSensor(CoordinatorEntity[EedomusCoordinator], SensorEntit
             return parsed
         text = self._peripheral.get("last_value_text")
         return str(text if text not in (None, "") else value)
+
+    @property
+    def device_class(self) -> SensorDeviceClass | None:
+        """Infer common measurement classes from eedomus usage and units."""
+        usage_name = normalize_label(self._peripheral.get("usage_name", ""))
+        unit = str(self._peripheral.get("unit", "")).strip().lower()
+        if str(self._peripheral.get("usage_id", "")) == "7" or "temperature" in usage_name:
+            return SensorDeviceClass.TEMPERATURE
+        if unit in ("w", "kw"):
+            return SensorDeviceClass.POWER
+        if unit in ("wh", "kwh"):
+            return SensorDeviceClass.ENERGY
+        return None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        unit = str(self._peripheral.get("unit", "")).strip()
+        if unit:
+            return unit
+        if self.device_class == SensorDeviceClass.TEMPERATURE:
+            return "°C"
+        return None
+
+    @property
+    def state_class(self) -> SensorStateClass | None:
+        device_class = self.device_class
+        if device_class in (SensorDeviceClass.TEMPERATURE, SensorDeviceClass.POWER):
+            return SensorStateClass.MEASUREMENT
+        if device_class == SensorDeviceClass.ENERGY:
+            return SensorStateClass.TOTAL_INCREASING
+        return None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -124,3 +159,15 @@ class EedomusBatterySensor(EedomusPeripheralSensor):
     @property
     def native_value(self) -> int | float | None:
         return _as_number(self._peripheral.get("battery"))
+
+    @property
+    def device_class(self) -> SensorDeviceClass:
+        return SensorDeviceClass.BATTERY
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return "%"
+
+    @property
+    def state_class(self) -> SensorStateClass:
+        return SensorStateClass.MEASUREMENT

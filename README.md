@@ -6,8 +6,10 @@ Intégration personnalisée Home Assistant pour une box eedomus, avec configurat
 
 - Découverte périodique des périphériques avec `periph.list` et lecture des valeurs courantes avec `periph.caract`.
 - Un capteur Home Assistant par périphérique, avec le nom de la pièce et l’usage eedomus en attributs.
-- Un capteur de batterie lorsque la box fournit ce niveau.
-- Pour les périphériques eedomus de type `list`, un sélecteur Home Assistant alimenté par les choix renvoyés par `periph.value_list`. Choisir une option envoie la valeur à eedomus avec `set periph.value`.
+- Les contacts de porte et de fenêtre ainsi que les détecteurs de fumée sont exposés comme capteurs binaires avec les classes Home Assistant correspondantes (`door`, `window`, `smoke`), plutôt que comme capteurs génériques ou sélecteurs.
+- Les mesures usuelles reçoivent leur classe et unité Home Assistant (température, puissance, énergie) à partir des usages et unités eedomus.
+- Un capteur de batterie avec la classe `battery` lorsque la box fournit ce niveau.
+- Des sélecteurs de commande uniquement pour les périphériques de type `list` reconnus comme actionneurs (chauffage, thermostat, appareil électrique, etc.). Les capteurs à états discrets restent en lecture seule. Choisir une option envoie la valeur à eedomus avec `set periph.value`.
 - Interrogation locale toutes les 30 secondes.
 
 Les périphériques numériques sont exposés en lecture seule. La plage/commande spécifique des actionneurs numériques ne peut pas être déduite de façon sûre des identifiants fournis, et n’est donc pas exposée comme commande générique.

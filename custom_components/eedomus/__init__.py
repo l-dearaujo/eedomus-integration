@@ -10,7 +10,7 @@ from .api import EedomusApi
 from .const import CONF_API_SECRET, CONF_API_USER, CONF_HOST, DOMAIN
 from .coordinator import EedomusCoordinator
 
-PLATFORMS = ["sensor", "select"]
+PLATFORMS = ["sensor", "binary_sensor", "select"]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
