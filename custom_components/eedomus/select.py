@@ -11,7 +11,11 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .classifier import is_control_peripheral
+from .classifier import (
+    is_climate_peripheral,
+    is_control_peripheral,
+    is_switch_peripheral,
+)
 from .const import DOMAIN
 from .coordinator import EedomusCoordinator
 
@@ -32,6 +36,14 @@ async def async_setup_entry(
             if peripheral_id not in added_peripherals
             and str(peripheral.get("value_type", "")).lower() == "list"
             and is_control_peripheral(peripheral)
+            and not is_climate_peripheral(
+                peripheral,
+                coordinator.data["value_lists"].get(peripheral_id, []),
+            )
+            and not is_switch_peripheral(
+                peripheral,
+                coordinator.data["value_lists"].get(peripheral_id, []),
+            )
             and coordinator.data["value_lists"].get(peripheral_id)
         ]
         added_peripherals.update(entity._peripheral_id for entity in entities)

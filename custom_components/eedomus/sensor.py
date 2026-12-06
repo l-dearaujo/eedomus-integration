@@ -11,7 +11,12 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .classifier import binary_sensor_device_class, normalize_label
+from .classifier import (
+    binary_sensor_device_class,
+    is_climate_peripheral,
+    is_switch_peripheral,
+    normalize_label,
+)
 from .const import DOMAIN
 from .coordinator import EedomusCoordinator
 
@@ -32,6 +37,14 @@ async def async_setup_entry(
             if (
                 peripheral_id not in added_peripherals
                 and binary_sensor_device_class(peripheral) is None
+                and not is_climate_peripheral(
+                    peripheral,
+                    coordinator.data["value_lists"].get(peripheral_id, []),
+                )
+                and not is_switch_peripheral(
+                    peripheral,
+                    coordinator.data["value_lists"].get(peripheral_id, []),
+                )
             ):
                 entities.append(EedomusPeripheralSensor(coordinator, peripheral_id))
                 added_peripherals.add(peripheral_id)

@@ -5,14 +5,15 @@ Intégration personnalisée Home Assistant pour une box eedomus, avec configurat
 ## Fonctionnalités
 
 - Découverte périodique des périphériques avec `periph.list` et lecture des valeurs courantes avec `periph.caract`.
-- Un capteur Home Assistant par périphérique, avec le nom de la pièce et l’usage eedomus en attributs.
+- Découverte des périphériques et création d’entités adaptées à leur usage, avec la pièce et les informations eedomus associées.
 - Les contacts de porte et de fenêtre ainsi que les détecteurs de fumée sont exposés comme capteurs binaires avec les classes Home Assistant correspondantes (`door`, `window`, `smoke`), plutôt que comme capteurs génériques ou sélecteurs.
 - Les mesures usuelles reçoivent leur classe et unité Home Assistant (température, puissance, énergie) à partir des usages et unités eedomus.
 - Un capteur de batterie avec la classe `battery` lorsque la box fournit ce niveau.
-- Des sélecteurs de commande uniquement pour les périphériques de type `list` reconnus comme actionneurs (chauffage, thermostat, appareil électrique, etc.). Les capteurs à états discrets restent en lecture seule. Choisir une option envoie la valeur à eedomus avec `set periph.value`.
+- Les consignes numériques eedomus de type thermostat deviennent des entités `climate` en mode chauffage, avec la température mesurée enfant lorsqu’elle existe. La consigne envoyée est rapprochée d’une valeur réellement acceptée par eedomus.
+- Les actionneurs « Appareil électrique » avec des choix `On/Off` deviennent des `switch` de classe `outlet`. Les autres actionneurs reconnus, notamment le fil pilote, conservent un sélecteur de modes ; les capteurs à états discrets restent en lecture seule.
 - Interrogation locale toutes les 30 secondes.
 
-Les périphériques numériques sont exposés en lecture seule. La plage/commande spécifique des actionneurs numériques ne peut pas être déduite de façon sûre des identifiants fournis, et n’est donc pas exposée comme commande générique.
+Les autres périphériques numériques restent en lecture seule. Seule la consigne de thermostat dont les valeurs sont documentées par `periph.value_list` est pilotable depuis l’entité climate.
 
 ## Installation manuelle
 
@@ -31,4 +32,4 @@ Si le code reste hébergé uniquement sur Forgejo, utilisez l’installation man
 
 Les identifiants API sont conservés dans l’entrée de configuration Home Assistant et transmis selon l’API officielle eedomus, qui les place dans les paramètres de requête. Utilisez cette intégration uniquement sur un réseau de confiance et n’activez pas de journalisation HTTP qui afficherait les URL complètes. L’API locale eedomus utilise HTTP.
 
-L’authentification de la box n’a pas pu être validée pendant le développement (réponse `Authentification error`). Vérifiez les identifiants API dans le compte eedomus et assurez-vous que l’accès API local est autorisé. L’intégration vérifiera les identifiants lorsqu’elle sera ajoutée dans Home Assistant.
+L’accès API a été vérifié en lecture seule pendant le développement avec `auth.test`, `periph.list`, `periph.caract` et `periph.value_list`. Les commandes d’actionneurs n’ont pas été testées sur la box.

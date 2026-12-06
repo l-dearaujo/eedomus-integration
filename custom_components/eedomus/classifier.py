@@ -36,6 +36,124 @@ def binary_sensor_device_class(
     return None
 
 
+def is_climate_peripheral(
+    peripheral: dict[str, Any], values: list[dict[str, Any]]
+) -> bool:
+    """Identify eedomus thermostat setpoints with numeric selectable targets."""
+    labels = " ".join(
+        (
+            normalize_label(peripheral.get("usage_name", "")),
+            normalize_label(peripheral.get("name", "")),
+        )
+    )
+    if str(peripheral.get("usage_id", "")) != "0" or "thermostat" not in labels:
+        return False
+
+    return any(_as_float(option.get("value")) is not None for option in values)
+
+
+def thermostat_values(values: list[dict[str, Any]]) -> list[tuple[float, str]]:
+    """Return numeric thermostat targets and their original API values."""
+    result: list[tuple[float, str]] = []
+    for option in values:
+        number = _as_float(option.get("value"))
+        if number is not None:
+            result.append((number, str(option.get("value"))))
+    return result
+
+
+def _as_float(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def is_switch_peripheral(
+    peripheral: dict[str, Any], values: list[dict[str, Any]]
+) -> bool:
+    """Identify eedomus on/off actuators that should be Home Assistant switches."""
+    if binary_sensor_device_class(peripheral) is not None:
+        return False
+
+    usage_id = str(peripheral.get("usage_id", ""))
+    labels = " ".join(
+        (
+            normalize_label(peripheral.get("usage_name", "")),
+            normalize_label(peripheral.get("name", "")),
+        )
+    )
+    likely_switch = usage_id == "2" or any(
+        label in labels
+        for label in (
+            "appareil electrique",
+            "interrupteur",
+            "prise",
+            "switch",
+            "plug",
+        )
+    )
+    return (
+        likely_switch
+        and _find_switch_option(values, turn_on=True) is not None
+        and _find_switch_option(values, turn_on=False) is not None
+    )
+
+
+def switch_option(
+    values: list[dict[str, Any]], turn_on: bool
+) -> dict[str, Any] | None:
+    """Find the API value that means on or off."""
+    return _find_switch_option(values, turn_on)
+
+
+def switch_is_on(
+    peripheral: dict[str, Any], values: list[dict[str, Any]]
+) -> bool | None:
+    """Read an on/off state from the eedomus value and its description."""
+    current = peripheral.get("last_value", peripheral.get("value"))
+    current_text = normalize_label(peripheral.get("last_value_text", ""))
+    text_state = _switch_label_state(current_text)
+    if text_state is not None:
+        return text_state
+
+    for option in values:
+        if str(option.get("value")) == str(current):
+            state = _switch_label_state(normalize_label(option.get("description", "")))
+            if state is not None:
+                return state
+
+    raw_value = str(current).strip().lower()
+    if raw_value in ("0", "0.0"):
+        return False
+    if raw_value in ("100", "100.0"):
+        return True
+    return None
+
+
+def _find_switch_option(
+    values: list[dict[str, Any]], turn_on: bool
+) -> dict[str, Any] | None:
+    for option in values:
+        state = _switch_label_state(normalize_label(option.get("description", "")))
+        if state is turn_on:
+            return option
+
+    fallback_value = "100" if turn_on else "0"
+    return next(
+        (option for option in values if str(option.get("value")) == fallback_value),
+        None,
+    )
+
+
+def _switch_label_state(label: str) -> bool | None:
+    if label in {"on", "marche", "allume", "allumee", "active", "actif"}:
+        return True
+    if label in {"off", "arret", "eteint", "eteinte", "desactive", "inactif"}:
+        return False
+    return None
+
+
 def is_control_peripheral(peripheral: dict[str, Any]) -> bool:
     """Return true only for list usages that are known to represent actuators."""
     if binary_sensor_device_class(peripheral) is not None:
