@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect an eedomus box",
+        "description": "Enter the local address of the box and your eedomus API credentials.",
+        "data": {
+          "host": "Box address",
+          "api_user": "API user",
+          "api_secret": "API secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Invalid address. Enter an HTTP or HTTPS URL without a path (or with /api).",
+      "invalid_auth": "The eedomus API rejected the credentials.",
+      "cannot_connect": "Unable to reach the eedomus box.",
+      "invalid_api_response": "The box returned an unexpected API response."
+    },
+    "abort": {
+      "already_configured": "This eedomus box is already configured."
+    }
+  }
+}

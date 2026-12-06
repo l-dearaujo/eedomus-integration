@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connecter une box eedomus",
+        "description": "Saisissez l’adresse locale de la box et vos identifiants API eedomus.",
+        "data": {
+          "host": "Adresse de la box",
+          "api_user": "Identifiant API",
+          "api_secret": "Secret API"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Adresse invalide. Saisissez une URL HTTP ou HTTPS sans chemin (ou avec /api).",
+      "invalid_auth": "Identifiants API refusés par eedomus.",
+      "cannot_connect": "Impossible de joindre la box eedomus.",
+      "invalid_api_response": "La box a renvoyé une réponse API inattendue."
+    },
+    "abort": {
+      "already_configured": "Cette box eedomus est déjà configurée."
+    }
+  }
+}
